@@ -36,6 +36,15 @@ function echo_yellow() {
     echo -e "\e[33m$1\e[0m"
 }
 
+function check_error() {
+    if [ "${force}" = "true" ]; then
+        echo_yellow "Ignoring the following error, because --force is used:"
+        echo_yellow "ERROR: $1" >&2
+    else
+        error "$1"
+    fi
+}
+
 function error() {
     echo_red "ERROR: $1" >&2
     exit 1
@@ -72,19 +81,19 @@ function check_repo_vars() {
 function check_version() {
     if [ -z "${version}" ]
     then
-        error "EESSI version cannot be derived from the filename."
+        check_error "EESSI version cannot be derived from the filename."
     fi
 
     if [ -z "${tar_top_level_dir}" ]
     then
-        error "no top level directory can be found in the tarball."
+        check_error "no top level directory can be found in the tarball."
     fi
 
     # Check if the EESSI version number encoded in the filename
     # is valid, i.e. matches the format YYYY.MM or YYYYMMDD
     if ! echo "${version}" | egrep '(^20[0-9][0-9]\.(0[0-9]|1[0-2])$)|(^20[0-9][0-9][0-9][0-9][0-9][0-9]$)'
     then
-        error "${version} is not a valid EESSI version."
+        check_error "${version} is not a valid EESSI version."
     fi
 
     # Cut off any suffix from the top-level directory name (which should correspond to the version)
@@ -93,31 +102,31 @@ function check_version() {
     # Check if the version encoded in the filename matches the unsuffixed top-level dir inside the tarball
     if [ "${version}" != "${unsuffixed_tar_top_level_dir}" ]
     then
-        error "the version in the filename (${version}) does not match the (unsuffixed) top-level directory in the tarball (${unsuffixed_tar_top_level_dir})."
+        check_error "the version in the filename (${version}) does not match the (unsuffixed) top-level directory in the tarball (${unsuffixed_tar_top_level_dir})."
     fi
 }
 
 function check_contents_type() {
     if [ -z "${contents_type_dir}" ]
     then
-        error: "could not derive the content type of the tarball from the filename."
+        check_error: "could not derive the content type of the tarball from the filename."
     fi
 
     if [ -z "${tar_contents_type_dir}" ]
     then
-        error: "could not derive the content type of the tarball from the first file in the tarball."
+        check_error: "could not derive the content type of the tarball from the first file in the tarball."
     fi
 
     # Check if the name of the second-level dir in the tarball matches to what is specified in the filename
     if [ "${contents_type_dir}" != "${tar_contents_type_dir}" ]
     then
-        error "the contents type in the filename (${contents_type_dir}) does not match the contents type in the tarball (${tar_contents_type_dir})."
+        check_error "the contents type in the filename (${contents_type_dir}) does not match the contents type in the tarball (${tar_contents_type_dir})."
     fi
 
     # Check if the second-level dir in the tarball is compat, software, scripts or init
     if [ ! -v content_types[${tar_contents_type_dir}] ]
     then
-        error "the second directory level of the tarball contents should be either compat, software, scripts or init."
+        check_error "the second directory level of the tarball contents should be either compat, software, scripts or init."
     fi
 }
 
@@ -158,11 +167,11 @@ function check_os() {
     os=$(echo "${tar_first_file}" | cut -d / -f $(( $tar_contents_start_level + 1 )))
     if [ -z "${os}" ]
     then
-        error "no operating system directory found in the tarball!"
+        check_error "no operating system directory found in the tarball!"
     fi
     if [ ! -v oss[${os}] ]
     then
-        error "the operating system directory in the tarball is ${os}, which is not a valid operating system!"
+        check_error "the operating system directory in the tarball is ${os}, which is not a valid operating system!"
     fi
 }
 
@@ -171,11 +180,11 @@ function check_arch() {
     arch=$(echo "${tar_first_file}" | cut -d / -f $(( $tar_contents_start_level + 2 )))
     if [ -z "${arch}" ]
     then
-        error "no architecture directory found in the tarball!"
+        check_error "no architecture directory found in the tarball!"
     fi
     if [ ! -v archs[${arch}] ]
     then
-        error "the architecture directory in the tarball is ${arch}, which is not a valid architecture!"
+        check_error "the architecture directory in the tarball is ${arch}, which is not a valid architecture!"
     fi
 }
 
@@ -296,6 +305,7 @@ display_help() {
   echo " OPTIONS:"
   echo "  -b | --basedir     - basedir (relative to the root of the CVMFS repository) to be used"
   echo "                       for ingesting the tarball [default: versions]"
+  echo "  -f | --force       - force the ingestion of the tarball, ignore failing checks on e.g. the filename and contents of the tarball"
   echo "  -h | --help        - display this usage help and exit [default: false]"
   echo "  -r | --repository  - name of the CVMFS repository to which the tarball should be ingested"
   echo "                       [default: software.eessi.io]"
@@ -306,6 +316,7 @@ display_help() {
 # set defaults for command-line arguments
 basedir="versions"
 cvmfs_repo="software.eessi.io"
+force="false"
 
 POSITIONAL_ARGS=()
 
@@ -314,6 +325,10 @@ while [[ $# -gt 0 ]]; do
     -b|--basedir)
       basedir="$2"
       shift 2
+      ;;
+    -f|--force)
+      force="true"
+      shift 1
       ;;
     -h|--help)
       display_help
@@ -415,4 +430,10 @@ check_version
 # Disable the call to check_contents_type, as it does not work for tarballs produced
 # by our build bot that only contain init files (as they have "software" in the filename)
 # check_contents_type
-ingest_${tar_contents_type_dir}_tarball
+if [ ${tar_contents_type_dir} = 'init' ] || [ ${tar_contents_type_dir} = 'software' ] || [ ${tar_contents_type_dir} = 'compat' ]; then
+    ingest_${tar_contents_type_dir}_tarball
+elif [ $force = 'true' ]; then
+    cvmfs_ingest_tarball
+else
+    error "Unknown tarball type: ${tar_contents_type_dir}"
+fi
