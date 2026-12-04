@@ -433,6 +433,8 @@ check_version
 if [ ${tar_contents_type_dir} = 'init' ] || [ ${tar_contents_type_dir} = 'software' ] || [ ${tar_contents_type_dir} = 'compat' ]; then
     ingest_${tar_contents_type_dir}_tarball
 elif [ $force = 'true' ]; then
+    # if it's unclear what the tarball contains, but --force is used, we print a warning and call the generic ingestion function (which does not do any further checks)
+    check_error "Tarball contents type could not be determined"
     cvmfs_ingest_tarball
 else
     error "Unknown tarball type: ${tar_contents_type_dir}"
