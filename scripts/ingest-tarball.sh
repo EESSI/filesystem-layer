@@ -430,7 +430,7 @@ check_version
 # Disable the call to check_contents_type, as it does not work for tarballs produced
 # by our build bot that only contain init files (as they have "software" in the filename)
 # check_contents_type
-if [ ${tar_contents_type_dir} = 'init' ] || [ ${tar_contents_type_dir} = 'software' ] || [ ${tar_contents_type_dir} = 'compat' ]; then
+if [ -n "${content_types[$tar_contents_type_dir]+x}" ]; then
     ingest_${tar_contents_type_dir}_tarball
 elif [ $force = 'true' ]; then
     # if it's unclear what the tarball contains, but --force is used, we print a warning and call the generic ingestion function (which does not do any further checks)
