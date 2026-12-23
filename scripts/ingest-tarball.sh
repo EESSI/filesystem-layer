@@ -240,6 +240,11 @@ function update_lmod_caches() {
     fi
 }
 
+function ingest_common_tarball() {
+    # Handle the ingestion of tarballs containing common files in a "common" subdir
+    cvmfs_ingest_tarball
+}
+
 function ingest_init_tarball() {
     # Handle the ingestion of tarballs containing init scripts
     cvmfs_ingest_tarball
