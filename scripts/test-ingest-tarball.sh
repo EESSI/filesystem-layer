@@ -53,6 +53,7 @@ tarballs_success=(
   "$tstdir/eessi-2000.01-compat-linux-riscv64-123456.tar.gz 2000.01 compat/linux/riscv64"
   "$tstdir/eessi-2000.01-compat-linux-ppc64le-123456.tar.gz 2000.01 compat/linux/ppc64le"
   "$tstdir/eessi-2000.01-compat-macos-x86_64-123456.tar.gz 2000.01 compat/macos/x86_64"
+  "$tstdir/eessi-2000.01-common-123456.tar.gz 2000.01 common"
   "$tstdir/eessi-2000.01-init-123456.tar.gz 2000.01 init"
   "$tstdir/eessi-2000.01-scripts-123456.tar.gz 2000.01 scripts"
   "$tstdir/eessi-2000.01-software-123456.tar.gz 2000.01 software/linux/x86_64/intel/haswell"
